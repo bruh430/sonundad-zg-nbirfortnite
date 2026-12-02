@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Mini Fortnite v12 - ALPHATECH Custom Map & Audio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { overflow: hidden; background: #090d16; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        #loadingScreen { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle at center, #0f172a 0%, #050811 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #22d3ee; transition: opacity 0.6s ease; }
+        .alphatech-title { font-size: 52px; font-weight: 900; letter-spacing: 8px; color: #fff; text-shadow: 0 0 12px #22d3ee, 4px 0 0 #e879f9; margin-bottom: 10px; font-style: italic; }
+        .cyber-bar-wrap { width: 400px; max-width: 85vw; height: 14px; background: #0f172a; border: 2px solid #22d3ee; padding: 2px; }
+        #cyberLoadFill { width: 0%; height: 100%; background: linear-gradient(90deg, #22d3ee, #e879f9); transition: width 0.15s; }
+        #cyberLoadText { margin-top: 12px; font-size: 13px; color: #94a3b8; letter-spacing: 2px; }
+        #crosshair { display: none; position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 4; transition: width 0.15s, height 0.15s; }
+        #hitmarker { display: none; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%) rotate(45deg); pointer-events: none; z-index: 5; }
+        #hitmarker::before, #hitmarker::after { content: ''; position: absolute; background: #facc15; }
+        #hitmarker::before { top: 11px; left: 0; width: 26px; height: 4px; }
+        #hitmarker::after { top: 0; left: 11px; width: 4px; height: 26px; }
+        #sniperScope { display: none; position: absolute; inset: 0; background: radial-gradient(circle, transparent 25%, rgba(0, 0, 0, 0.97) 27%); pointer-events: none; z-index: 5; }
+        #sniperScope::before { content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 2px; background: rgba(239, 68, 68, 0.8); }
+        #sniperScope::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; background: rgba(239, 68, 68, 0.8); }
+        #waterOverlay { display: none; position: fixed; inset: 0; background: rgba(2, 132, 199, 0.35); pointer-events: none; z-index: 3; }
+        #damageContainer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+        .dmg-popup { position: absolute; font-weight: 900; font-size: 22px; color: #facc15; text-shadow: 2px 2px 0 #000; transform: translate(-50%, -50%); animation: floatUp 0.7s ease-out forwards; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -110%) scale(0.9); } }
+        #minimapBox { display: none; position: absolute; top: 15px; left: 15px; background: rgba(15, 23, 42, 0.88); padding: 8px; border-radius: 12px; border: 2px solid #38bdf8; pointer-events: none; z-index: 6; }
+        #minimapCanvas { display: block; border-radius: 6px; background: #0284c7; }
+        #locationTag { text-align: center; color: #facc15; font-size: 13px; font-weight: bold; margin-top: 6px; }
+        #actionPrompt { display: none; position: absolute; top: 22%; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); color: #facc15; padding: 12px 24px; border-radius: 12px; border: 2px solid #facc15; font-size: 17px; font-weight: bold; pointer-events: none; text-align: center; z-index: 7; }
+        #hud { display: none; position: absolute; bottom: 20px; left: 20px; background: rgba(15, 23, 42, 0.88); color: white; padding: 14px 18px; border-radius: 12px; border-left: 4px solid #38bdf8; pointer-events: none; width: 350px; z-index: 6; }
+        .bar-container { width: 100%; height: 14px; background: #1e293b; border-radius: 6px; overflow: hidden; margin: 3px 0 7px 0; border: 1px solid #334155; }
+        .bar-fill { height: 100%; transition: width 0.15s; }
+        #shieldBar { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 50%; }
+        #hpBar { background: linear-gradient(90deg, #16a34a, #4ade80); width: 100%; }
+        #fuelBar { background: linear-gradient(90deg, #dc2626, #f97316); width: 100%; }
+        .bar-label { font-size: 12px; font-weight: bold; display: flex; justify-content: space-between; }
+        #vehicleHudBox { display: none; margin-top: 2px; }
+        #inventory { display: none; position: absolute; bottom: 20px; right: 20px; gap: 8px; pointer-events: none; z-index: 6; }
+        .slot { background: rgba(15, 23, 42, 0.85); border: 2px solid #475569; color: #cbd5e1; padding: 10px 12px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: bold; }
+        .slot.locked { opacity: 0.4; border-style: dashed; }
+        .slot.active { border-color: #facc15; background: rgba(250, 204, 21, 0.25); color: #fff; transform: translateY(-6px); }
+        #topInfo { display: none; position: absolute; top: 15px; right: 20px; background: rgba(15, 23, 42, 0.85); color: white; padding: 10px 18px; border-radius: 8px; font-size: 15px; font-weight: bold; pointer-events: none; z-index: 6; }
+        #fpsCounter { position: absolute; top: 58px; right: 20px; background: rgba(15, 23, 42, 0.85); color: #4ade80; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: bold; pointer-events: none; z-index: 25; border: 1px solid #334155; }
+        #fortniteLobby { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; z-index: 20; pointer-events: none; background: radial-gradient(circle at 50% 55%, transparent 25%, rgba(15, 23, 42, 0.65) 100%); }
+        .lobby-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.4)); pointer-events: auto; }
+        .lobby-logo { font-size: 22px; font-weight: 900; font-style: italic; color: #facc15; }
+        .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .nav-tab { padding: 9px 18px; font-size: 13px; font-weight: 800; background: rgba(30, 41, 59, 0.75); color: #cbd5e1; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+        .nav-tab.active { background: #38bdf8; color: #0f172a; border-color: #fff; }
+        .currency-bar { display: flex; gap: 10px; }
+        .curr-pill { background: rgba(15, 23, 42, 0.9); border: 2px solid #38bdf8; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .lobby-body { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 10px 28px; }
+        .lobby-left-card { background: rgba(15, 23, 42, 0.85); border-left: 5px solid #facc15; padding: 18px 22px; border-radius: 12px; color: #fff; max-width: 340px; pointer-events: auto; }
+        .lobby-panel { display: none; background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; border-radius: 14px; padding: 16px 20px; width: 650px; max-width: 95vw; max-height: 65vh; overflow-y: auto; pointer-events: auto; color: #fff; }
+        .lobby-panel.active { display: block; }
+        .cosmetic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; }
+        .cos-card { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; color: #fff; }
+        .cos-card.equipped { border-color: #4ade80; background: rgba(74, 222, 128, 0.15); }
+        .cos-swatch { width: 42px; height: 42px; border-radius: 50%; margin: 0 auto 6px auto; border: 2px solid #fff; }
+        .cos-btn { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: bold; font-size: 11px; cursor: pointer; background: #38bdf8; color: #0f172a; }
+        .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: #1e293b; border-radius: 8px; margin-bottom: 8px; font-size: 13px; }
+        .key-btn { background: #0f172a; color: #facc15; border: 2px solid #facc15; padding: 5px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .lobby-bottombar { display: flex; justify-content: space-between; align-items: flex-end; padding: 18px 28px; pointer-events: auto; }
+        .mode-box { background: rgba(15, 23, 42, 0.9); border: 2px solid #38bdf8; padding: 12px 18px; border-radius: 12px; color: #fff; cursor: pointer; }
+        .play-btn { background: linear-gradient(180deg, #facc15, #eab308); color: #0f172a; border: 3px solid #fef08a; padding: 15px 46px; font-size: 24px; font-weight: 900; border-radius: 12px; cursor: pointer; }
+        .restart-btn { display: none; background: linear-gradient(180deg, #4ade80, #16a34a); color: #052e16; border: 3px solid #bbf7d0; padding: 15px 42px; font-size: 22px; font-weight: 900; border-radius: 12px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="alphatech-title">ALPHATECH</div>
+        <div class="cyber-bar-wrap"><div id="cyberLoadFill"></div></div>
+        <div id="cyberLoadText">SİSTEM BAŞLATILIYOR... %0</div>
+    </div>
+    <div id="waterOverlay"></div>
+    <div id="crosshair"></div>
+    <div id="hitmarker"></div>
+    <div id="sniperScope"></div>
+    <div id="damageContainer"></div>
+
+    <div id="minimapBox">
+        <canvas id="minimapCanvas" width="165" height="165"></canvas>
+        <div id="locationTag">Bölge: Spawn Adası</div>
+    </div>
+
+    <div id="actionPrompt"></div>
+
+    <div id="hud">
+        <div class="bar-label"><span>🛡️ Kalkan</span><span id="shieldText">50 / 100</span></div>
+        <div class="bar-container"><div id="shieldBar" class="bar-fill"></div></div>
+        <div class="bar-label"><span>❤️ Can</span><span id="hpText">100 / 100</span></div>
+        <div class="bar-container"><div id="hpBar" class="bar-fill"></div></div>
+        <div id="vehicleHudBox">
+            <div class="bar-label"><span>⛽ Benzin (<span id="speedHud">0 km/s</span>)</span><span id="fuelText">100%</span></div>
+            <div class="bar-container"><div id="fuelBar" class="bar-fill"></div></div>
+        </div>
+        <div style="font-size:12px; margin-top:4px; color:#e2e8f0; display:flex; justify-content:space-between;">
+            <span>🪵 Odun: <b id="woodVal">60</b></span>
+            <span>⛽ Bidon: <b id="jerryCanVal">0</b></span>
+            <span>[C] Eğil • [B] Dans</span>
+        </div>
+    </div>
+
+    <div id="inventory">
+        <div class="slot active" id="slot0">[1] ⛏️ Kazma</div>
+        <div class="slot locked" id="slot1">[2] 🔒 Tüfek</div>
+        <div class="slot locked" id="slot2">[3] 🔒 Pompalı</div>
+        <div class="slot locked" id="slot3">[4] 🔒 Sniper</div>
+    </div>
+
+    <div id="topInfo">
+        👥 Hayatta: <span id="enemyCount">50</span> &nbsp;|&nbsp; 🎯 Leş: <span id="killCount">0</span>
+    </div>
+    <div id="fpsCounter">FPS: 60</div>
+
+    <div id="fortniteLobby">
+        <div class="lobby-topbar">
+            <div class="lobby-logo">⚡ MINI FORTNITE v12</div>
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="play" onclick="switchLobbyTab('play')">OYNA</button>
+                <button class="nav-tab" data-tab="locker" onclick="switchLobbyTab('locker')">DOLAP</button>
+                <button class="nav-tab" data-tab="shop" onclick="switchLobbyTab('shop')">MAĞAZA</button>
+                <button class="nav-tab" data-tab="settings" onclick="switchLobbyTab('settings')">AYARLAR</button>
+            </div>
+            <div class="currency-bar">
+                <div class="curr-pill">🏆 <span id="winCountVal">0</span></div>
+                <div class="curr-pill">🪙 <span id="coinCountVal">500</span></div>
+            </div>
+        </div>
+
+        <div class="lobby-body">
+            <div class="lobby-left-card" id="lobbyPlayCard">
+                <h2 id="lobbyStatusTitle" style="color:#facc15; margin-bottom:6px;">ALPHATECH ÖZEL HARİTA</h2>
+                <p id="lobbyStatusDesc" style="font-size:13px; color:#cbd5e1;">Spawn Adası, Turuncu Mağara, Mor Dans Kapısı, Beyaz Saray, Derin Su & Yüzme ve Eğilme aktif!</p>
+            </div>
+            <div class="lobby-panel" id="lockerPanel">
+                <h3 style="color:#38bdf8; margin-bottom:10px;">🎒 DOLABIM</h3>
+                <div class="cosmetic-grid" id="lockerGrid"></div>
+            </div>
+            <div class="lobby-panel" id="shopPanel">
+                <h3 style="color:#facc15; margin-bottom:10px;">🛒 MAĞAZA</h3>
+                <div class="cosmetic-grid" id="shopGrid"></div>
+            </div>
+            <div class="lobby-panel" id="settingsPanel">
+                <h3 style="color:#38bdf8; margin-bottom:10px;">⚙️ AYARLAR & TUŞLAR</h3>
+                <div class="settings-row"><span>🔊 Oyun Sesleri</span><button class="key-btn" id="soundToggleBtn" onclick="toggleSound()">AÇIK</button></div>
+                <div class="settings-row"><span>👁️ Kamera Açısı (V)</span><button class="key-btn" id="camModeBtn" onclick="toggleCameraPerspective()">3. ŞAHIS</button></div>
+                <div class="settings-row"><span>🖥️ FPS Sınırı</span>
+                    <select id="fpsLimitSelect" onchange="changeFpsLimit(this.value)" style="background:#0f172a;color:#fff;padding:5px;border-radius:6px;">
+                        <option value="0">Sınırsız</option><option value="60" selected>60 FPS</option><option value="30">30 FPS</option>
+                    </select>
+                </div>
+                <div id="keybindsContainer"></div>
+            </div>
+        </div>
+
+        <div class="lobby-bottombar">
+            <div class="mode-box" onclick="toggleGameMode()">
+                <div style="font-size:11px; color:#38bdf8;">OYUN MODU (DEĞİŞTİR)</div>
+                <div id="modeTitle" style="font-size:18px; font-weight:900;">SOLO - 50 KİŞİ</div>
+            </div>
+            <div>
+                <button class="play-btn" id="playBtn" onclick="startMatch()">OYNA!</button>
+                <button class="restart-btn" id="restartBtn" onclick="startMatch()">TEKRAR OYNA</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>// --- YÜKLEME EKRANI ---
+        let loadProgress = 0;
+        const loadInterval = setInterval(() => {
+            loadProgress += Math.floor(Math.random() * 20) + 12;
+            if (loadProgress >= 100) {
+                loadProgress = 100;
+                clearInterval(loadInterval);
+                setTimeout(() => {
+                    const ls = document.getElementById("loadingScreen");
+                    ls.style.opacity = "0";
+                    setTimeout(() => ls.style.display = "none", 500);
+                }, 200);
+            }
+            document.getElementById("cyberLoadFill").style.width = loadProgress + "%";
+            document.getElementById("cyberLoadText").innerText = `ALPHATECH MOTORU YÜKLENİYOR... %${loadProgress}`;
+        }, 90);
+
+        // --- WEB AUDIO SES MOTORU ---
+        let soundEnabled = true;
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            return audioCtx;
+        }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById("soundToggleBtn").innerText = soundEnabled ? "AÇIK" : "KAPALI";
+        }
+        function playSFX(type) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === "pickaxe_swing") {
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now); osc.stop(now + 0.15);
+            } else if (type === "pickaxe_hit") {
+                osc.type = "square";
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.start(now); osc.stop(now + 0.13);
+            } else if (type === "shoot_ar") {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(85, now + 0.11);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.start(now); osc.stop(now + 0.12);
+            } else if (type === "shoot_shotgun") {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.25);
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                osc.start(now); osc.stop(now + 0.26);
+            } else if (type === "shoot_sniper") {
+                osc.type = "square";
+                osc.frequency.setValueAtTime(680, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.32);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.33);
+                osc.start(now); osc.stop(now + 0.33);
+            } else if (type === "splash") {
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.22);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+                osc.start(now); osc.stop(now + 0.23);
+            } else if (type === "secret_door") {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(95, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 0.6);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                osc.start(now); osc.stop(now + 0.65);
+            } else if (type === "dance_beat") {
+                osc.type = "sine";
+                const notes = [261.6, 329.6, 392.0, 523.2];
+                osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.start(now); osc.stop(now + 0.19);
+            }
+        }
+
+        // --- SAHNE & KAMERA ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x60a5fa);
+        scene.fog = new THREE.Fog(0x60a5fa, 180, 680);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1200);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 0.9);
+        sun.position.set(160, 280, 140);
+        sun.castShadow = true;
+        scene.add(sun);
+
+        // --- KAYIT & KOZMETİKLER ---
+        let totalWins = parseInt(localStorage.getItem("fn_wins") || "0");
+        let totalCoins = parseInt(localStorage.getItem("fn_coins") || "500");
+        let ownedSkins = JSON.parse(localStorage.getItem("fn_owned_skins") || '["default"]');
+        let equippedSkin = localStorage.getItem("fn_eq_skin") || "default";
+        let isFirstPerson = false;
+        let targetFPS = 60, lastFrameTime = 0, fpsFrames = 0, lastFpsUpdate = performance.now();
+
+        function saveProgress() {
+            localStorage.setItem("fn_wins", totalWins);
+            localStorage.setItem("fn_coins", totalCoins);
+            localStorage.setItem("fn_owned_skins", JSON.stringify(ownedSkins));
+            localStorage.setItem("fn_eq_skin", equippedSkin);
+            document.getElementById("winCountVal").innerText = totalWins;
+            document.getElementById("coinCountVal").innerText = totalCoins;
+        }
+        saveProgress();
+
+        const skinCatalog = [
+            { id: "default", name: "Acemi Asker", shirt: 0x2563eb, pants: 0x1e293b, price: 0 },
+            { id: "crimson", name: "Kızıl Şövalye", shirt: 0xdc2626, pants: 0x111827, price: 200 },
+            { id: "cyber", name: "Neon Siber", shirt: 0x06b6d4, pants: 0x3b0764, price: 350 },
+            { id: "midas", name: "Altın Midas", shirt: 0xfacc15, pants: 0x1e293b, price: 500 }
+        ];
+
+        const defaultKeybinds = {
+            forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD",
+            jump: "Space", crouch: "KeyC", interact: "KeyE", vehicle: "KeyF",
+            emote: "KeyB", perspective: "KeyV", refuel: "KeyR"
+        };
+        const keybindLabels = {
+            forward: "İleri", backward: "Geri", left: "Sol", right: "Sağ",
+            jump: "Zıpla / Yüz (Yukarı)", crouch: "Eğil (Crouch)", interact: "Etkileşim",
+            vehicle: "Araca Bin/İn", emote: "Dans Et (Mor Kapı)", perspective: "Kamera Açısı", refuel: "Benzin Doldur"
+        };
+        let keybinds = JSON.parse(localStorage.getItem("fn_keybinds") || "null") || { ...defaultKeybinds };
+        let listeningAction = null;
+
+        function formatKeyName(code) {
+            if (!code) return "-";
+            if (code.startsWith("Key")) return code.replace("Key", "");
+            if (code === "Space") return "SPACE";
+            if (code.startsWith("Control")) return "CTRL";
+            return code;
+        }
+
+        function renderKeybindsUI() {
+            const container = document.getElementById("keybindsContainer");
+            container.innerHTML = "";
+            for (const [act, label] of Object.entries(keybindLabels)) {
+                const row = document.createElement("div");
+                row.className = "settings-row";
+                row.innerHTML = `<span>${label}</span><button class="key-btn" onclick="startRebind('${act}', this)">${formatKeyName(keybinds[act])}</button>`;
+                container.appendChild(row);
+            }
+        }
+        function startRebind(action, btn) { listeningAction = action; btn.innerText = "TUŞA BASIN..."; }
+
+        function switchLobbyTab(tabName) {
+            document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+            document.querySelectorAll(".lobby-panel").forEach(p => p.classList.remove("active"));
+            document.getElementById("lobbyPlayCard").style.display = tabName === "play" ? "block" : "none";
+            if (tabName === "locker") document.getElementById("lockerPanel").classList.add("active");
+            if (tabName === "shop") document.getElementById("shopPanel").classList.add("active");
+            if (tabName === "settings") { document.getElementById("settingsPanel").classList.add("active"); renderKeybindsUI(); }
+        }
+
+        function renderCosmeticGrid() {
+            const locker = document.getElementById("lockerGrid");
+            const shop = document.getElementById("shopGrid");
+            locker.innerHTML = ""; shop.innerHTML = "";
+            skinCatalog.forEach(item => {
+                const isOwned = ownedSkins.includes(item.id);
+                const isEq = equippedSkin === item.id;
+                const hex = "#" + item.shirt.toString(16).padStart(6, "0");
+                if (isOwned) {
+                    locker.innerHTML += `<div class="cos-card ${isEq ? 'equipped' : ''}" onclick="equipSkin('${item.id}')">
+                        <div class="cos-swatch" style="background:${hex}"></div>
+                        <div style="font-size:12px;font-weight:bold;margin-bottom:5px;">${item.name}</div>
+                        <button class="cos-btn">${isEq ? 'KUŞANILDI' : 'KUŞAN'}</button></div>`;
+                } else {
+                    shop.innerHTML += `<div class="cos-card" onclick="buySkin('${item.id}', ${item.price})">
+                        <div class="cos-swatch" style="background:${hex}"></div>
+                        <div style="font-size:12px;font-weight:bold;margin-bottom:5px;">${item.name}</div>
+                        <button class="cos-btn">🪙 ${item.price}</button></div>`;
+                }
+            });
+        }
+        function equipSkin(id) { equippedSkin = id; saveProgress(); applySkinToPlayer(); renderCosmeticGrid(); }
+        function buySkin(id, price) {
+            if (totalCoins < price) return alert("Yetersiz V-Coin!");
+            totalCoins -= price; ownedSkins.push(id); equippedSkin = id; saveProgress(); applySkinToPlayer(); renderCosmeticGrid();
+        }
+        function toggleCameraPerspective() {
+            isFirstPerson = !isFirstPerson;
+            document.getElementById("camModeBtn").innerText = isFirstPerson ? "1. ŞAHIS" : "3. ŞAHIS";
+        }
+        function changeFpsLimit(val) { targetFPS = parseInt(val); }
+
+        // --- RENK KODLU ÖZEL HARİTA & SPAWN ADASI ---
+        const mapSize = 760;
+        const WATER_LEVEL = 0.0;
+        const wallColliders = [], floorPlatforms = [], mountains = [], rocks = [], trees = [], buildingFootprints = [];
+
+        // Mavi Derin Su Zemini (Tüm haritanın tabanı su - derinlik 5 birim)
+        const deepWater = new THREE.Mesh(
+            new THREE.PlaneGeometry(1400, 1400),
+            new THREE.MeshLambertMaterial({ color: 0x0284c7, transparent: true, opacity: 0.88 })
+        );
+        deepWater.rotation.x = -Math.PI / 2;
+        deepWater.position.y = WATER_LEVEL;
+        scene.add(deepWater);
+
+        const seaBed = new THREE.Mesh(
+            new THREE.PlaneGeometry(1400, 1400),
+            new THREE.MeshLambertMaterial({ color: 0x0f172a })
+        );
+        seaBed.rotation.x = -Math.PI / 2;
+        seaBed.position.y = -5.5;
+        scene.add(seaBed);
+
+        function addBoxPlatform(x, yTop, z, w, h, d, color, isSolidWall = false) {
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshLambertMaterial({ color })
+            );
+            mesh.position.set(x, yTop - h / 2, z);
+            mesh.receiveShadow = true;
+            mesh.castShadow = true;
+            scene.add(mesh);
+            floorPlatforms.push({ x, z, w, d, y: yTop });
+            if (isSolidWall) {
+                wallColliders.push({ x, z, w, d, minY: yTop - h, maxY: yTop });
+            }
+            return mesh;
+        }
+
+        // 1. SPAWN ADASI (Güneybatı açığında izole ada + köprü)
+        addBoxPlatform(-330, 1.5, -330, 90, 7, 90, 0x22c55e, true);
+        // Spawn Adası -> Ana Kara Köprüsü
+        addBoxPlatform(-255, 1.4, -255, 18, 1.5, 135, 0x92400e, false);
+        const bridgeMesh = floorPlatforms[floorPlatforms.length - 1];
+
+        // 2. YEŞİL ÇİMENLİ ANA KARA BÖLGELERİ
+        addBoxPlatform(-90, 1.2, -90, 260, 6.7, 260, 0x22c55e, true);   // Kuzeybatı Yeşil Ova
+        addBoxPlatform(110, 1.2, 110, 260, 6.7, 260, 0x16a34a, true);    // Güneydoğu Yeşil Ova
+
+        // 3. SARI ALAN (Kayalık Bölge + Kırılabilir Kaya Blokları)
+        addBoxPlatform(130, 1.2, -130, 200, 6.7, 200, 0xfacc15, true);
+        for (let i = 0; i < 18; i++) {
+            const rx = 50 + Math.random() * 160;
+            const rz = -210 + Math.random() * 160;
+            const rockMesh = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(2.4 + Math.random() * 1.5, 0),
+                new THREE.MeshLambertMaterial({ color: 0x78716c })
+            );
+            rockMesh.position.set(rx, 2.6, rz);
+            scene.add(rockMesh);
+            rocks.push({ mesh: rockMesh, x: rx, z: rz, hp: 100 });
+            wallColliders.push({ x: rx, z: rz, w: 3.8, d: 3.8, minY: 1.2, maxY: 5.5 });
+        }
+
+        // 4. TURUNCU ALAN (Dağlık Bölge + Altında Sandıklı Mağara Tüneli)
+        addBoxPlatform(-140, 1.2, 140, 200, 6.7, 200, 0xf97316, true);
+        // Turuncu Dağ Kütlesi (Mağara tavanı ve üst tepe - z: 110..170 arası tünel boşluğu bırakıldı)
+        addBoxPlatform(-140, 22, 95, 95, 20.8, 35, 0xea580c, true);   // Mağara Sol Duvar/Dağ
+        addBoxPlatform(-140, 22, 185, 95, 20.8, 35, 0xea580c, true);  // Mağara Sağ Duvar/Dağ
+        addBoxPlatform(-140, 26, 140, 95, 14, 125, 0xc2410c, true);   // Mağara Üstü Dev Turuncu Tepe (y: 12..26 arası tavan, altı açık tünel!)
+        // Mağara Zirvesi Konisi
+        const orangePeak = new THREE.Mesh(new THREE.ConeGeometry(42, 22, 8), new THREE.MeshLambertMaterial({ color: 0xf97316 }));
+        orangePeak.position.set(-140, 37, 140);
+        scene.add(orangePeak);
+
+        // 5. MOR ALAN (Dans Edince Açılan Gizli Kapı)
+        addBoxPlatform(-10, 1.2, -165, 55, 6.7, 55, 0x9333ea, true);
+        // Mor Dans Platformu
+        const purpleDancePad = new THREE.Mesh(
+            new THREE.CylinderGeometry(5.5, 6, 0.4, 24),
+            new THREE.MeshBasicMaterial({ color: 0xe879f9 })
+        );
+        purpleDancePad.position.set(-10, 1.4, -155);
+        scene.add(purpleDancePad);
+        // Gizli Oda Duvarları ve Açılır Kapı
+        addBoxPlatform(-22, 9.2, -180, 4, 8, 22, 0x581c87, true);
+        addBoxPlatform(2, 9.2, -180, 4, 8, 22, 0x581c87, true);
+        addBoxPlatform(-10, 9.2, -190, 28, 8, 4, 0x581c87, true);
+        addBoxPlatform(-10, 10.2, -180, 28, 1.5, 22, 0x6b21a8, true);
+        const secretDoorMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(20, 7.8, 2),
+            new THREE.MeshLambertMaterial({ color: 0xc084fc })
+        );
+        secretDoorMesh.position.set(-10, 5.1, -170);
+        scene.add(secretDoorMesh);
+        const secretDoorCollider = { x: -10, z: -170, w: 20, d: 2.5, minY: 1.2, maxY: 9.0 };
+        wallColliders.push(secretDoorCollider);
+        let secretDoorOpen = false;
+        let secretDoorProgress = 0;
+
+        // 6. SİYAH ALANLAR (İçine Girilebilen Siyah Evler)
+        function createBlackHouse(hx, hz) {
+            addBoxPlatform(hx, 1.2, hz, 24, 6.7, 24, 0x111827, true);
+            const wallMat = new THREE.MeshLambertMaterial({ color: 0x090d16 });
+            // Arka, Sol, Sağ Duvarlar (Ön taraf kapı boşluklu)
+            const parts = [
+                { x: hx, z: hz - 9, w: 20, d: 1.5 },
+                { x: hx - 9.25, z: hz, w: 1.5, d: 19.5 },
+                { x: hx + 9.25, z: hz, w: 1.5, d: 19.5 },
+                { x: hx - 6, z: hz + 9, w: 8, d: 1.5 },
+                { x: hx + 6, z: hz + 9, w: 8, d: 1.5 }
+            ];
+            parts.forEach(p => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 6.5, p.d), wallMat);
+                m.position.set(p.x, 4.45, p.z);
+                scene.add(m);
+                wallColliders.push({ x: p.x, z: p.z, w: p.w, d: p.d, minY: 1.2, maxY: 7.7 });
+            });
+            // Çatı Katı Platformu
+            addBoxPlatform(hx, 8.0, hz, 21, 0.8, 21, 0x1f2937, false);
+            buildingFootprints.push({ x: hx, z: hz, w: 22, d: 22, color: "#090d16" });
+        }
+        createBlackHouse(-145, -60);
+        createBlackHouse(-70, -145);
+        createBlackHouse(75, 165);
+
+        // 7. KIRMIZI ALAN (Kızıl Orman)
+        addBoxPlatform(175, 1.2, 15, 110, 6.7, 130, 0x991b1b, true);
+        for (let i = 0; i < 32; i++) {
+            const tx = 128 + Math.random() * 94;
+            const tz = -42 + Math.random() * 114;
+            const treeGrp = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 5), new THREE.MeshLambertMaterial({ color: 0x451a03 }));
+            trunk.position.y = 2.5;
+            const leaves = new THREE.Mesh(new THREE.ConeGeometry(3.4, 7.5, 7), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+            leaves.position.y = 7.2;
+            treeGrp.add(trunk, leaves);
+            treeGrp.position.set(tx, 1.2, tz);
+            scene.add(treeGrp);
+            trees.push({ mesh: treeGrp, x: tx, z: tz, hp: 90 });
+            wallColliders.push({ x: tx, z: tz, w: 1.8, d: 1.8, minY: 1.2, maxY: 7 });
+        }
+
+        // 8. KAHVERENGİ ALAN & BEYAZ SARAY
+        addBoxPlatform(25, 1.2, 15, 105, 6.7, 105, 0x78350f, true);
+        function buildWhiteHouse(wx, wz) {
+            // Ana Beyaz Bina Gövdesi
+            const whMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+            addBoxPlatform(wx, 11.2, wz, 42, 10, 26, 0xf8fafc, true);
+            // Üst Kat / Çatı Korkuluğu
+            addBoxPlatform(wx, 13.0, wz, 44, 1.8, 28, 0xe2e8f0, true);
+            // Beyaz Saray Kubbesi
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(7.5, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), whMat);
+            dome.position.set(wx, 13.0, wz);
+            scene.add(dome);
+            // Ön Sütunlar
+            for (let c = -14; c <= 14; c += 5.6) {
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 10, 10), whMat);
+                col.position.set(wx + c, 6.2, wz + 14.5);
+                scene.add(col);
+            }
+            // Ön Revak Çatısı
+            const portico = new THREE.Mesh(new THREE.ConeGeometry(16, 4.5, 4), whMat);
+            portico.rotation.y = Math.PI / 4;
+            portico.position.set(wx, 13.2, wz + 14);
+            scene.add(portico);
+            buildingFootprints.push({ x: wx, z: wz, w: 44, d: 30, color: "#ffffff" });
+        }
+        buildWhiteHouse(25, 12);
+
+        // Gökyüzü Lobisi
+        const lobbyPlatform = new THREE.Group();
+        const padBase = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.4, 32), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+        const padRing = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.5, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+        padRing.rotation.x = -Math.PI / 2; padRing.position.y = 0.22;
+        lobbyPlatform.add(padBase, padRing);
+        lobbyPlatform.position.set(0, 180, 0);
+        scene.add(lobbyPlatform);// --- KARAKTER MODELİ & KOZMETİK UYGULAMA ---
+        function createHumanCharacter(shirtColor = 0x2563eb, pantsColor = 0x1e293b) {
+            const group = new THREE.Group();
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+            const shirtMat = new THREE.MeshLambertMaterial({ color: shirtColor });
+            const pantsMat = new THREE.MeshLambertMaterial({ color: pantsColor });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.5), shirtMat);
+            torso.position.y = 1.45;
+            group.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), skinMat);
+            head.position.y = 2.38;
+            group.add(head);
+
+            const leftLegPivot = new THREE.Group();
+            leftLegPivot.position.set(-0.24, 0.9, 0);
+            const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.9, 0.42), pantsMat);
+            leftLeg.position.y = -0.45;
+            leftLegPivot.add(leftLeg);
+            group.add(leftLegPivot);
+
+            const rightLegPivot = new THREE.Group();
+            rightLegPivot.position.set(0.24, 0.9, 0);
+            const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.9, 0.42), pantsMat);
+            rightLeg.position.y = -0.45;
+            rightLegPivot.add(rightLeg);
+            group.add(rightLegPivot);
+
+            const leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(-0.68, 1.95, 0);
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.34), skinMat);
+            leftArm.position.y = -0.42;
+            leftArmPivot.add(leftArm);
+            group.add(leftArmPivot);
+
+            const rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(0.68, 1.95, 0);
+            const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.34), skinMat);
+            rightArm.position.y = -0.42;
+            rightArmPivot.add(rightArm);
+            group.add(rightArmPivot);
+
+            // Kazma
+            const pickaxePivot = new THREE.Group();
+            pickaxePivot.position.set(0, -0.82, -0.15);
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+            handle.rotation.x = Math.PI / 2;
+            handle.position.z = -0.4;
+            const headBar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.16), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+            headBar.position.z = -0.95;
+            pickaxePivot.add(handle, headBar);
+            rightArmPivot.add(pickaxePivot);
+
+            // Silah Modeli
+            const gunMesh = new THREE.Group();
+            const gunBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 1.15), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+            gunBody.position.set(0, -0.78, -0.55);
+            gunMesh.add(gunBody);
+            gunMesh.visible = false;
+            rightArmPivot.add(gunMesh);
+
+            return { group, torso, head, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot, pickaxePivot, gunMesh };
+        }
+
+        const playerModel = createHumanCharacter();
+        const playerGroup = playerModel.group;
+        scene.add(playerGroup);
+
+        function applySkinToPlayer() {
+            const sk = skinCatalog.find(s => s.id === equippedSkin) || skinCatalog[0];
+            playerModel.torso.material.color.setHex(sk.shirt);
+            playerModel.leftLegPivot.children[0].material.color.setHex(sk.pants);
+            playerModel.rightLegPivot.children[0].material.color.setHex(sk.pants);
+        }
+        applySkinToPlayer();
+
+        // Planör & Savaş Otobüsü
+        const gliderMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.15, 2.2), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+        gliderMesh.position.set(0, 3.1, 0);
+        gliderMesh.visible = false;
+        playerGroup.add(gliderMesh);
+
+        const busGroup = new THREE.Group();
+        const busBody = new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 13), new THREE.MeshLambertMaterial({ color: 0x1d4ed8 }));
+        const balloon = new THREE.Mesh(new THREE.SphereGeometry(5.2, 16, 16), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+        balloon.position.y = 7.5;
+        busGroup.add(busBody, balloon);
+        busGroup.position.set(-340, 125, -340);
+        scene.add(busGroup);
+
+        // --- OYUN DURUM DEĞİŞKENLERİ ---
+        let isPlaying = false, gameOver = false, gameMode = "solo";
+        let flightState = "bus"; // bus, gliding, ground
+        let yaw = 0, pitch = 0, lobbyYaw = 0.35, isDraggingLobby = false, lastMouseX = 0;
+        let isMouseDown = false, isScoped = false, isCrouching = false, isSwimming = false;
+        let walkCycle = 0, activeEmoteTimer = 0, lastDanceBeat = 0;
+        let stormRadius = 420;
+
+        // Kazma Bugı Çözümü: Kesin Cooldown ve Tek Vuruş Kilidi
+        let pickaxeCooldownUntil = 0;
+        let pickSwingTimer = 0;
+
+        let playerStats = { hp: 100, shield: 50, wood: 60, jerryCans: 1, kills: 0, vy: 0, onGround: false };
+        let currentWeapon = 0;
+        let unlockedWeapons = [true, false, false, false];
+        let lastShotTime = 0;
+
+        const weapons = [
+            { name: "Kazma", cooldown: 420 },
+            { name: "Taarruz Tüfeği", cooldown: 140, damage: 24, speed: 2.3, pellets: 1, spread: 0.035, color: 0xfacc15, size: 0.14, life: 95, sfx: "shoot_ar" },
+            { name: "Pompalı Tüfek", cooldown: 750, damage: 17, speed: 1.8, pellets: 6, spread: 0.13, color: 0xf97316, size: 0.13, life: 36, sfx: "shoot_shotgun" },
+            { name: "Keskin Nişancı", cooldown: 1200, damage: 95, speed: 3.8, pellets: 1, spread: 0.003, color: 0x38bdf8, size: 0.18, life: 130, sfx: "shoot_sniper" }
+        ];
+
+        function selectWeapon(idx) {
+            if (!unlockedWeapons[idx]) return;
+            currentWeapon = idx;
+            playerModel.pickaxePivot.visible = (idx === 0);
+            playerModel.gunMesh.visible = (idx > 0);
+            for (let i = 0; i < 4; i++) {
+                const el = document.getElementById("slot" + i);
+                el.classList.toggle("active", i === idx);
+                el.classList.toggle("locked", !unlockedWeapons[i]);
+            }
+            if (idx !== 3 && isScoped) setScope(false);
+        }
+
+        function unlockWeapon(idx) {
+            unlockedWeapons[idx] = true;
+            const names = ["[1] ⛏️ Kazma", "[2] 🔫 Tüfek", "[3] 💥 Pompalı", "[4] 🎯 Sniper"];
+            document.getElementById("slot" + idx).innerText = names[idx];
+            selectWeapon(idx);
+        }
+
+        function setScope(state) {
+            if (state && currentWeapon !== 3) return;
+            isScoped = state;
+            document.getElementById("sniperScope").style.display = state ? "block" : "none";
+            document.getElementById("crosshair").style.display = (!state && isPlaying) ? "block" : "none";
+            camera.fov = state ? 22 : 65;
+            camera.updateProjectionMatrix();
+        }
+
+        function toggleCrouch(forceState) {
+            if (flightState !== "ground" || drivingCar || isSwimming) {
+                isCrouching = false;
+            } else {
+                isCrouching = (typeof forceState === "boolean") ? forceState : !isCrouching;
+            }
+            playerGroup.scale.y = isCrouching ? 0.65 : 1.0;
+            const ch = document.getElementById("crosshair");
+            ch.style.width = isCrouching ? "12px" : "18px";
+            ch.style.height = isCrouching ? "12px" : "18px";
+        }
+
+        // --- SANDIKLAR, YERDEKİ SİLAHLAR, ARABALAR & BOTLAR ---
+        const chests = [], weaponPickups = [], items = [], cars = [], enemies = [], bullets = [], builtWalls = [], particles = [];
+        let drivingCar = null;
+
+        function spawnChest(x, y, z, legendary = false) {
+            const grp = new THREE.Group();
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(1.8, 1.2, 1.3),
+                new THREE.MeshLambertMaterial({ color: legendary ? 0xe879f9 : 0xf59e0b })
+            );
+            box.position.y = 0.6;
+            const lidPivot = new THREE.Group();
+            lidPivot.position.set(0, 1.2, -0.65);
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.35, 1.35), new THREE.MeshLambertMaterial({ color: 0xfef08a }));
+            lid.position.set(0, 0.15, 0.65);
+            lidPivot.add(lid);
+            const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.4, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+            glowRing.rotation.x = -Math.PI / 2; glowRing.position.y = 0.05;
+            grp.add(box, lidPivot, glowRing);
+            grp.position.set(x, y, z);
+            scene.add(grp);
+            chests.push({ mesh: grp, lidPivot, glowRing, opened: false, openProgress: 0, legendary });
+        }
+
+        function spawnWeaponPickup(weaponIdx, x, y, z) {
+            const colors = [0xffffff, 0xfacc15, 0xf97316, 0x38bdf8];
+            const names = ["Kazma", "Taarruz Tüfeği", "Pompalı Tüfek", "Keskin Nişancı"];
+            const grp = new THREE.Group();
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 1.6), new THREE.MeshBasicMaterial({ color: colors[weaponIdx] }));
+            mesh.position.y = 1.0;
+            grp.add(mesh);
+            grp.position.set(x, y, z);
+            scene.add(grp);
+            weaponPickups.push({ mesh: grp, weaponIdx, name: names[weaponIdx] });
+        }
+
+        function spawnItem(type, x, y, z) {
+            const colors = { medkit: 0x22c55e, shield: 0x38bdf8, wood: 0xb45309, fuel: 0xef4444 };
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshLambertMaterial({ color: colors[type] || 0xffffff }));
+            mesh.position.set(x, y + 0.8, z);
+            scene.add(mesh);
+            items.push({ mesh, type });
+        }
+
+        function spawnCar(x, y, z, color = 0xef4444) {
+            const grp = new THREE.Group();
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 4.8), new THREE.MeshLambertMaterial({ color }));
+            chassis.position.y = 0.8;
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 2.4), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+            cabin.position.set(0, 1.6, -0.2);
+            grp.add(chassis, cabin);
+            grp.position.set(x, y, z);
+            scene.add(grp);
+            cars.push({ mesh: grp, speed: 0, maxSpeed: 0.92, turnSpeed: 0.042, fuel: 100 });
+        }
+
+        function spawnBot(x, y, z, idx) {
+            const colors = [0xef4444, 0xa855f7, 0xf97316, 0x14b8a6];
+            const model = createHumanCharacter(colors[idx % colors.length], 0x0f172a);
+            model.gunMesh.visible = true;
+            model.pickaxePivot.visible = false;
+            model.group.position.set(x, y, z);
+            scene.add(model.group);
+            enemies.push({
+                id: "bot_" + idx, model, hp: 100, vy: 0, walkTime: 0,
+                cooldown: 40 + Math.random() * 60, strafeDir: 1, strafeTimer: 50,
+                type: { speed: 0.17, damage: 11, cooldown: 65, scale: 1.0 }
+            });
+        }
+
+        // Fırtına Silindiri
+        const stormMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(1, 1, 220, 48, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+        );
+        stormMesh.position.y = 110;
+        scene.add(stormMesh);
+
+        // --- PARTİKÜL & HASAR EFEKTLERİ ---
+        function spawnImpactParticles(pos, color) {
+            for (let i = 0; i < 6; i++) {
+                const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), new THREE.MeshBasicMaterial({ color }));
+                p.position.copy(pos);
+                scene.add(p);
+                particles.push({
+                    mesh: p,
+                    vel: new THREE.Vector3((Math.random() - 0.5) * 0.25, Math.random() * 0.25, (Math.random() - 0.5) * 0.25),
+                    life: 22
+                });
+            }
+        }
+
+        function triggerHitEffect(worldPos, dmg) {
+            const hm = document.getElementById("hitmarker");
+            hm.style.display = "block";
+            setTimeout(() => hm.style.display = "none", 130);
+
+            const proj = worldPos.clone().project(camera);
+            if (proj.z < 1) {
+                const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+                const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+                const el = document.createElement("div");
+                el.className = "dmg-popup";
+                el.innerText = `-${dmg}`;
+                el.style.left = sx + "px";
+                el.style.top = sy + "px";
+                document.getElementById("damageContainer").appendChild(el);
+                setTimeout(() => el.remove(), 700);
+            }
+        }
+
+        // --- KAZMA BUGI ÇÖZÜLDÜ (TEK VURUŞ KİLİDİ + COOLDOWN) ---
+        function swingPickaxe() {
+            const now = performance.now();
+            if (now < pickaxeCooldownUntil) return; // Cooldown bitmeden tekrar vurulamaz
+            pickaxeCooldownUntil = now + 420;
+            pickSwingTimer = 14;
+            playSFX("pickaxe_swing");
+
+            const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+            const reachPos = playerGroup.position.clone().addScaledVector(forward, 2.3);
+
+            // 1. Kırmızı Orman Ağaçları
+            for (let i = trees.length - 1; i >= 0; i--) {
+                const t = trees[i];
+                if (Math.hypot(reachPos.x - t.x, reachPos.z - t.z) < 2.6 && Math.abs(playerGroup.position.y - 1.2) < 4) {
+                    t.hp -= 35;
+                    playerStats.wood += 18;
+                    playSFX("pickaxe_hit");
+                    spawnImpactParticles(new THREE.Vector3(t.x, playerGroup.position.y + 1.5, t.z), 0xef4444);
+                    if (t.hp <= 0) { scene.remove(t.mesh); trees.splice(i, 1); }
+                    return; // Tek vuruşta sadece 1 hedefe vurur
+                }
+            }
+
+            // 2. Sarı Bölge Kaya Blokları
+            for (let i = rocks.length - 1; i >= 0; i--) {
+                const r = rocks[i];
+                if (Math.hypot(reachPos.x - r.x, reachPos.z - r.z) < 3.2 && Math.abs(playerGroup.position.y - 1.2) < 4) {
+                    r.hp -= 40;
+                    playerStats.wood += 25;
+                    playSFX("pickaxe_hit");
+                    spawnImpactParticles(new THREE.Vector3(r.x, playerGroup.position.y + 1.5, r.z), 0xfacc15);
+                    if (r.hp <= 0) { scene.remove(r.mesh); rocks.splice(i, 1); }
+                    return;
+                }
+            }
+
+            // 3. Yakındaki Botlar
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const en = enemies[i];
+                if (reachPos.distanceTo(en.model.group.position) < 2.4) {
+                    en.hp -= 25;
+                    playSFX("pickaxe_hit");
+                    triggerHitEffect(en.model.group.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 25);
+                    if (en.hp <= 0) {
+                        scene.remove(en.model.group);
+                        enemies.splice(i, 1);
+                        playerStats.kills++;
+                        totalCoins += 25;
+                        saveProgress();
+                    }
+                    return;
+                }
+            }
+        }// --- KONTROLLER & TUŞ DİNLEYİCİLERİ ---
+        const keys = {};
+        window.addEventListener("keydown", e => {
+            if (listeningAction) {
+                keybinds[listeningAction] = e.code;
+                localStorage.setItem("fn_keybinds", JSON.stringify(keybinds));
+                listeningAction = null;
+                renderKeybindsUI();
+                return;
+            }
+            keys[e.code] = true;
+            if (!isPlaying || gameOver) return;
+
+            if (e.code === "Digit1") selectWeapon(0);
+            if (e.code === "Digit2") selectWeapon(1);
+            if (e.code === "Digit3") selectWeapon(2);
+            if (e.code === "Digit4") selectWeapon(3);
+            if (e.code === keybinds.perspective) toggleCameraPerspective();
+            if (e.code === keybinds.crouch) toggleCrouch();
+
+            if (e.code === keybinds.jump) {
+                if (flightState === "bus") {
+                    flightState = "gliding";
+                    gliderMesh.visible = true;
+                    selectWeapon(0);
+                } else if (isSwimming) {
+                    playerStats.vy = 0.22; // Suda yukarı yüzme
+                } else if (playerStats.onGround && !drivingCar) {
+                    if (isCrouching) toggleCrouch(false);
+                    playerStats.vy = 0.34;
+                    playerStats.onGround = false;
+                }
+            }
+
+            if (e.code === keybinds.emote && flightState === "ground" && !drivingCar) {
+                if (isCrouching) toggleCrouch(false);
+                activeEmoteTimer = 240;
+                playSFX("dance_beat");
+                // Mor Dans Alanı Kontrolü -> Gizli Kapıyı Açar!
+                if (!secretDoorOpen && Math.hypot(playerGroup.position.x - (-10), playerGroup.position.z - (-155)) < 8.5) {
+                    secretDoorOpen = true;
+                    playSFX("secret_door");
+                    const idx = wallColliders.indexOf(secretDoorCollider);
+                    if (idx !== -1) wallColliders.splice(idx, 1);
+                }
+            }
+
+            if (e.code === keybinds.interact && flightState === "ground" && !drivingCar) {
+                for (let i = weaponPickups.length - 1; i >= 0; i--) {
+                    if (playerGroup.position.distanceTo(weaponPickups[i].mesh.position) < 3.5) {
+                        unlockWeapon(weaponPickups[i].weaponIdx);
+                        scene.remove(weaponPickups[i].mesh);
+                        weaponPickups.splice(i, 1);
+                        return;
+                    }
+                }
+                for (const c of chests) {
+                    if (!c.opened && playerGroup.position.distanceTo(c.mesh.position) < 3.6) {
+                        c.opened = true;
+                        playSFX("pickaxe_hit");
+                        const wIdx = c.legendary ? 3 : (1 + Math.floor(Math.random() * 3));
+                        spawnWeaponPickup(wIdx, c.mesh.position.x, c.mesh.position.y, c.mesh.position.z + 1.5);
+                        spawnItem("shield", c.mesh.position.x - 1.2, c.mesh.position.y, c.mesh.position.z + 1.2);
+                        spawnItem("medkit", c.mesh.position.x + 1.2, c.mesh.position.y, c.mesh.position.z + 1.2);
+                        return;
+                    }
+                }
+            }
+
+            if (e.code === keybinds.vehicle && flightState === "ground") {
+                if (drivingCar) {
+                    playerGroup.position.x += 2.6;
+                    drivingCar = null;
+                    document.getElementById("vehicleHudBox").style.display = "none";
+                } else {
+                    for (const car of cars) {
+                        if (playerGroup.position.distanceTo(car.mesh.position) < 4.8) {
+                            if (isCrouching) toggleCrouch(false);
+                            drivingCar = car;
+                            document.getElementById("vehicleHudBox").style.display = "block";
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (e.code === keybinds.refuel && drivingCar && playerStats.jerryCans > 0 && drivingCar.fuel < 100) {
+                playerStats.jerryCans--;
+                drivingCar.fuel = Math.min(100, drivingCar.fuel + 65);
+            }
+        });
+
+        window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+        window.addEventListener("mousemove", e => {
+            if (!isPlaying && isDraggingLobby) {
+                lobbyYaw += (e.clientX - lastMouseX) * 0.01;
+                lastMouseX = e.clientX;
+                return;
+            }
+            if (document.pointerLockElement === renderer.domElement) {
+                const sens = isScoped ? 0.0008 : 0.0022;
+                yaw -= e.movementX * sens;
+                pitch = Math.max(-0.85, Math.min(0.85, pitch + e.movementY * sens));
+            }
+        });
+
+        window.addEventListener("mousedown", e => {
+            ensureAudio();
+            if (!isPlaying) { isDraggingLobby = true; lastMouseX = e.clientX; return; }
+            if (document.pointerLockElement !== renderer.domElement) {
+                renderer.domElement.requestPointerLock();
+                return;
+            }
+            if (e.button === 0) {
+                isMouseDown = true;
+                if (activeEmoteTimer > 0) activeEmoteTimer = 0;
+                if (currentWeapon === 0) swingPickaxe();
+                else shoot();
+            }
+            if (e.button === 1) { e.preventDefault(); setScope(!isScoped); }
+            if (e.button === 2) { buildWall(); }
+        });
+
+        window.addEventListener("mouseup", e => {
+            if (e.button === 0) isMouseDown = false;
+            isDraggingLobby = false;
+        });
+
+        function shoot() {
+            if (currentWeapon === 0 || !unlockedWeapons[currentWeapon]) return;
+            const now = performance.now();
+            const w = weapons[currentWeapon];
+            if (now - lastShotTime < w.cooldown) return;
+            lastShotTime = now;
+            playSFX(w.sfx);
+
+            const eyeH = isCrouching ? 1.25 : 1.85;
+            const origin = playerGroup.position.clone().add(new THREE.Vector3(0, eyeH, 0));
+            const baseDir = new THREE.Vector3(-Math.sin(yaw), -pitch * 0.55, -Math.cos(yaw)).normalize();
+            const muzzlePos = origin.clone().addScaledVector(baseDir, 1.4);
+
+            // Eğilince silah dağılması %50 azalır!
+            const spreadMult = isCrouching ? 0.5 : 1.0;
+
+            for (let p = 0; p < w.pellets; p++) {
+                const bullet = new THREE.Mesh(
+                    new THREE.SphereGeometry(w.size, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: w.color })
+                );
+                const dir = baseDir.clone();
+                dir.x += (Math.random() - 0.5) * w.spread * spreadMult;
+                dir.y += (Math.random() - 0.5) * w.spread * spreadMult;
+                dir.z += (Math.random() - 0.5) * w.spread * spreadMult;
+                dir.normalize();
+                bullet.position.copy(muzzlePos);
+                scene.add(bullet);
+                bullets.push({ mesh: bullet, dir, speed: w.speed, damage: w.damage, owner: "player", shooterId: "player", life: w.life });
+            }
+        }
+
+        function buildWall() {
+            if (playerStats.wood < 10) return;
+            playerStats.wood -= 10;
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 0.5), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+            const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+            wall.position.copy(playerGroup.position).addScaledVector(forward, 4);
+            wall.position.y = playerGroup.position.y + 1.6;
+            wall.rotation.y = yaw;
+            scene.add(wall);
+            builtWalls.push({ mesh: wall, hp: 120, halfW: 2.25, halfD: 0.25, height: 3.2 });
+        }
+
+        function takeDamage(amount) {
+            if (playerStats.shield > 0) {
+                if (playerStats.shield >= amount) playerStats.shield -= amount;
+                else { const rem = amount - playerStats.shield; playerStats.shield = 0; playerStats.hp -= rem; }
+            } else {
+                playerStats.hp -= amount;
+            }
+        }
+
+        // --- ZEMİN YÜKSEKLİĞİ (MAĞARA TÜNELİ + SU TABANI DAHİL) ---
+        function getGroundHeight(x, y, z) {
+            let maxH = -5.0; // Derin mavi su tabanı
+
+            // Turuncu Dağ Altındaki Mağara Tüneli Kontrolü (x: -185..-95, z: 112..168, y < 10 ise tavanı yoksay!)
+            const insideOrangeCave = (x > -186 && x < -94 && z > 112 && z < 168 && y < 10.5);
+
+            for (const fp of floorPlatforms) {
+                if (insideOrangeCave && fp.y > 15) continue; // Mağara içindeyken üst dağı tavan sayma
+                if (Math.abs(x - fp.x) <= fp.w / 2 + 0.45 &&
+                    Math.abs(z - fp.z) <= fp.d / 2 + 0.45 &&
+                    y >= fp.y - 0.7) {
+                    maxH = Math.max(maxH, fp.y);
+                }
+            }
+            return maxH;
+        }
+
+        function resolveWallCollision(pos, margin = 0.65) {
+            let collided = false;
+            const playerTop = pos.y + (isCrouching ? 1.55 : 2.35);
+
+            for (const w of wallColliders) {
+                if (pos.y < w.maxY - 0.25 && playerTop > w.minY + 0.25) {
+                    const halfW = w.w / 2 + margin;
+                    const halfD = w.d / 2 + margin;
+                    const dx = pos.x - w.x;
+                    const dz = pos.z - w.z;
+                    if (Math.abs(dx) < halfW && Math.abs(dz) < halfD) {
+                        if (halfW - Math.abs(dx) < halfD - Math.abs(dz)) pos.x = w.x + Math.sign(dx || 1) * halfW;
+                        else pos.z = w.z + Math.sign(dz || 1) * halfD;
+                        collided = true;
+                    }
+                }
+            }
+            for (const bw of builtWalls) {
+                const wy = bw.mesh.position.y - bw.height / 2;
+                if (pos.y >= wy - 0.5 && pos.y < wy + bw.height) {
+                    const dx = pos.x - bw.mesh.position.x;
+                    const dz = pos.z - bw.mesh.position.z;
+                    const ang = -bw.mesh.rotation.y;
+                    const lx = dx * Math.cos(ang) - dz * Math.sin(ang);
+                    const lz = dx * Math.sin(ang) + dz * Math.cos(ang);
+                    if (Math.abs(lx) < bw.halfW + margin && Math.abs(lz) < bw.halfD + margin) {
+                        pos.x -= Math.sign(dx || 1) * 0.35;
+                        pos.z -= Math.sign(dz || 1) * 0.35;
+                        collided = true;
+                    }
+                }
+            }
+            return collided;
+        }
+
+        // --- MAÇ BAŞLAT & BİTİR ---
+        function toggleGameMode() {
+            gameMode = gameMode === "solo" ? "blitz" : "solo";
+            document.getElementById("modeTitle").innerText = gameMode === "solo" ? "SOLO - 50 KİŞİ" : "BLITZ - HIZLI FIRTINA";
+        }
+
+        function setGameHudVisible(vis) {
+            const d = vis ? "block" : "none";
+            document.getElementById("hud").style.display = d;
+            document.getElementById("minimapBox").style.display = d;
+            document.getElementById("topInfo").style.display = d;
+            document.getElementById("crosshair").style.display = d;
+            document.getElementById("inventory").style.display = vis ? "flex" : "none";
+        }
+
+        function startMatch() {
+            ensureAudio();
+            isPlaying = true; gameOver = false; drivingCar = null; isCrouching = false; isSwimming = false;
+            playerGroup.scale.set(1, 1, 1);
+            flightState = "ground"; // Doğrudan SPAWN ADASI'nda başlar!
+            stormRadius = 460;
+            playerStats = { hp: 100, shield: 50, wood: 80, jerryCans: 1, kills: 0, vy: 0, onGround: true };
+            unlockedWeapons = [true, false, false, false];
+            selectWeapon(0);
+
+            // Temizlik
+            [chests, weaponPickups, items, cars, enemies, bullets, builtWalls].forEach(arr => {
+                arr.forEach(o => scene.remove(o.mesh || o.model.group));
+                arr.length = 0;
+            });
+
+            // Oyuncuyu SPAWN ADASI'na yerleştir (-330, 1.5, -330)
+            playerGroup.position.set(-330, 1.6, -330);
+            yaw = -Math.PI * 0.75;
+
+            // Spawn Adası Başlangıç Sandığı & Arabası
+            spawnChest(-322, 1.5, -322, false);
+            spawnCar(-310, 1.6, -310, 0x22d3ee);
+
+            // Turuncu Mağara İçi Gizli Sandıklar (x: -140, z: 140)
+            spawnChest(-140, 1.2, 132, true);
+            spawnChest(-140, 1.2, 148, true);
+
+            // Mor Dans Kapısı Arkası Efsanevi Ganimet (x: -10, z: -182)
+            spawnChest(-10, 1.2, -183, true);
+            spawnWeaponPickup(3, -15, 1.2, -180);
+
+            // Beyaz Saray İçi & Önü Ganimet & Arabalar
+            spawnChest(25, 11.2, 12, true);
+            spawnChest(25, 1.2, 28, false);
+            spawnCar(55, 1.3, 45, 0xef4444);
+            spawnCar(-95, 1.3, -95, 0xfacc15);
+            spawnCar(135, 1.3, -115, 0xa855f7);
+
+            // Harita Geneli Sandıklar & 25 Bot
+            const lootSpots = [
+                [-145, 1.2, -60], [-70, 1.2, -145], [75, 1.2, 165],
+                [175, 1.2, 15], [130, 1.2, -130], [-90, 1.2, -90], [110, 1.2, 110]
+            ];
+            lootSpots.forEach((s, i) => spawnChest(s[0], s[1], s[2], i % 3 === 0));
+
+            for (let i = 0; i < 24; i++) {
+                const bx = -220 + Math.random() * 440;
+                const bz = -220 + Math.random() * 440;
+                const by = Math.max(1.2, getGroundHeight(bx, 20, bz));
+                spawnBot(bx, by, bz, i);
+            }
+
+            document.getElementById("fortniteLobby").style.display = "none";
+            lobbyPlatform.visible = false;
+            setGameHudVisible(true);
+            renderer.domElement.requestPointerLock();
+        }
+
+        function triggerEnd(title, desc, isVictory) {
+            gameOver = true; isPlaying = false; isMouseDown = false; setScope(false);
+            toggleCrouch(false);
+            document.getElementById("waterOverlay").style.display = "none";
+            setGameHudVisible(false);
+            if (isVictory) { totalWins++; totalCoins += 150; }
+            saveProgress();
+            document.exitPointerLock();
+            document.getElementById("fortniteLobby").style.display = "flex";
+            lobbyPlatform.visible = true;
+            playerGroup.visible = true;
+            switchLobbyTab("play");
+            document.getElementById("lobbyStatusTitle").innerText = title;
+            document.getElementById("lobbyStatusDesc").innerText = desc;
+            document.getElementById("playBtn").style.display = "none";
+            document.getElementById("restartBtn").style.display = "inline-block";
+        }
+
+        // --- MİNİ-HARİTA (RENK KODLU BÖLGELER) ---
+        const mmCanvas = document.getElementById("minimapCanvas");
+        const mmCtx = mmCanvas.getContext("2d");
+        function drawMinimap() {
+            const w = mmCanvas.width, h = mmCanvas.height;
+            const toMap = val => ((val + mapSize / 2) / mapSize) * w;
+
+            // Mavi Derin Su Zemini
+            mmCtx.fillStyle = "#0284c7";
+            mmCtx.fillRect(0, 0, w, h);
+
+            // Spawn Adası (Yeşil)
+            mmCtx.fillStyle = "#22c55e";
+            mmCtx.fillRect(toMap(-375), toMap(-375), (90 / mapSize) * w, (90 / mapSize) * h);
+
+            // Yeşil Ovalar
+            mmCtx.fillRect(toMap(-220), toMap(-220), (260 / mapSize) * w, (260 / mapSize) * h);
+            mmCtx.fillStyle = "#16a34a";
+            mmCtx.fillRect(toMap(-20), toMap(-20), (260 / mapSize) * w, (260 / mapSize) * h);
+
+            // Sarı Kayalık Bölge
+            mmCtx.fillStyle = "#facc15";
+            mmCtx.fillRect(toMap(30), toMap(-230), (200 / mapSize) * w, (200 / mapSize) * h);
+
+            // Turuncu Dağ & Mağara
+            mmCtx.fillStyle = "#f97316";
+            mmCtx.fillRect(toMap(-240), toMap(40), (200 / mapSize) * w, (200 / mapSize) * h);
+
+            // Mor Dans Alanı
+            mmCtx.fillStyle = "#9333ea";
+            mmCtx.fillRect(toMap(-38), toMap(-192), (55 / mapSize) * w, (55 / mapSize) * h);
+
+            // Kırmızı Orman
+            mmCtx.fillStyle = "#991b1b";
+            mmCtx.fillRect(toMap(120), toMap(-50), (110 / mapSize) * w, (130 / mapSize) * h);
+
+            // Kahverengi Alan & Beyaz Saray
+            mmCtx.fillStyle = "#78350f";
+            mmCtx.fillRect(toMap(-27), toMap(-37), (105 / mapSize) * w, (105 / mapSize) * h);
+            mmCtx.fillStyle = "#ffffff";
+            mmCtx.fillRect(toMap(3), toMap(-3), (44 / mapSize) * w, (30 / mapSize) * h);
+
+            // Siyah Evler
+            mmCtx.fillStyle = "#090d16";
+            buildingFootprints.filter(b => b.color === "#090d16").forEach(b => {
+                mmCtx.fillRect(toMap(b.x - 11), toMap(b.z - 11), 6, 6);
+            });
+
+            // Botlar & Fırtına
+            mmCtx.fillStyle = "#ef4444";
+            enemies.forEach(en => {
+                mmCtx.beginPath();
+                mmCtx.arc(toMap(en.model.group.position.x), toMap(en.model.group.position.z), 2.5, 0, Math.PI * 2);
+                mmCtx.fill();
+            });
+            mmCtx.strokeStyle = "#e879f9";
+            mmCtx.lineWidth = 2;
+            mmCtx.beginPath();
+            mmCtx.arc(w / 2, h / 2, (stormRadius / mapSize) * w, 0, Math.PI * 2);
+            mmCtx.stroke();
+
+            // Oyuncu Oku
+            const px = toMap(playerGroup.position.x), pz = toMap(playerGroup.position.z);
+            mmCtx.save();
+            mmCtx.translate(px, pz);
+            mmCtx.rotate(-yaw);
+            mmCtx.fillStyle = "#fef08a";
+            mmCtx.beginPath();
+            mmCtx.moveTo(0, -6); mmCtx.lineTo(-4.5, 5); mmCtx.lineTo(4.5, 5);
+            mmCtx.closePath(); mmCtx.fill();
+            mmCtx.restore();
+        }
+
+        // --- ANA OYUN DÖNGÜSÜ ---
+        function animate(now) {
+            requestAnimationFrame(animate);
+            if (targetFPS > 0) {
+                const interval = 1000 / targetFPS;
+                if (now - lastFrameTime < interval) return;
+                lastFrameTime = now - ((now - lastFrameTime) % interval);
+            }
+            fpsFrames++;
+            if (now - lastFpsUpdate >= 500) {
+                document.getElementById("fpsCounter").innerText = `FPS: ${Math.round((fpsFrames * 1000) / (now - lastFpsUpdate))}`;
+                fpsFrames = 0; lastFpsUpdate = now;
+            }
+
+            if (!isPlaying) {
+                playerGroup.visible = true;
+                playerGroup.position.set(0, 180.35, 0);
+                playerGroup.rotation.y = lobbyYaw;
+                padRing.rotation.z += 0.01;
+                camera.position.set(0, 182.1, 5.2);
+                camera.lookAt(0, 181.65, 0);
+                renderer.render(scene, camera);
+                return;
+            }
+
+            if (isPlaying && !gameOver) {
+                // Gizli Mor Kapı Açılma Animasyonu
+                if (secretDoorOpen && secretDoorProgress < 1) {
+                    secretDoorProgress = Math.min(1, secretDoorProgress + 0.02);
+                    secretDoorMesh.position.x = -10 + secretDoorProgress * 19;
+                }
+
+                // Taarruz Tüfeği Otomatik Ateş
+                if (isMouseDown && currentWeapon === 1 && flightState === "ground" && !drivingCar) shoot();
+
+                const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+                const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+                const promptEl = document.getElementById("actionPrompt");
+
+                // Kazma Animasyonu
+                if (pickSwingTimer > 0) {
+                    pickSwingTimer--;
+                    const ang = Math.sin((14 - pickSwingTimer) * 0.35) * 1.4;
+                    playerModel.pickaxePivot.rotation.x = -ang;
+                    playerModel.rightArmPivot.rotation.x = -ang * 0.6;
+                } else {
+                    playerModel.pickaxePivot.rotation.x = 0;
+                    playerModel.rightArmPivot.rotation.x = 0;
+                }
+
+                if (drivingCar) {
+                    // --- ARAÇ FİZİĞİ: EĞİMLİ TIRMANIŞ (PITCH/ROLL) + 35° DİK DAĞ ENGELİ ---
+                    const hasFuel = drivingCar.fuel > 0;
+                    const isBoosting = (keys["ShiftLeft"] || keys["ShiftRight"]) && hasFuel;
+                    const maxSpd = drivingCar.maxSpeed * (isBoosting ? 1.45 : 1.0);
+
+                    if (hasFuel && (keys[keybinds.forward] || keys[keybinds.backward])) {
+                        drivingCar.fuel = Math.max(0, drivingCar.fuel - (isBoosting ? 0.09 : 0.04));
+                        if (keys[keybinds.forward]) drivingCar.speed = Math.min(maxSpd, drivingCar.speed + 0.03);
+                        if (keys[keybinds.backward]) drivingCar.speed = Math.max(-0.45, drivingCar.speed - 0.035);
+                    } else {
+                        drivingCar.speed *= 0.94;
+                    }
+
+                    if (Math.abs(drivingCar.speed) > 0.02) {
+                        const s = drivingCar.speed >= 0 ? 1 : -1;
+                        if (keys[keybinds.left]) drivingCar.mesh.rotation.y += drivingCar.turnSpeed * s;
+                        if (keys[keybinds.right]) drivingCar.mesh.rotation.y -= drivingCar.turnSpeed * s;
+                    }
+
+                    const carYaw = drivingCar.mesh.rotation.y;
+                    const carFwd = new THREE.Vector3(-Math.sin(carYaw), 0, -Math.cos(carYaw));
+                    const carRight = new THREE.Vector3(Math.cos(carYaw), 0, -Math.sin(carYaw));
+
+                    const nextPos = drivingCar.mesh.position.clone().addScaledVector(carFwd, drivingCar.speed);
+                    const curH = getGroundHeight(drivingCar.mesh.position.x, drivingCar.mesh.position.y + 2, drivingCar.mesh.position.z);
+                    const nextH = getGroundHeight(nextPos.x, drivingCar.mesh.position.y + 2, nextPos.z);
+
+                    // Eğim açısı kontrolü (35 dereceden dikse tırmanma!)
+                    const stepDist = Math.max(0.05, Math.abs(drivingCar.speed));
+                    const slopeAngle = Math.atan2(nextH - curH, stepDist);
+
+                    if (slopeAngle > 0.61) { // ~35 derece üzeri dik duvar/dağ
+                        drivingCar.speed = -0.12;
+                    } else {
+                        drivingCar.mesh.position.copy(nextPos);
+                        drivingCar.mesh.position.y = Math.max(WATER_LEVEL - 0.8, nextH);
+                    }
+
+                    if (resolveWallCollision(drivingCar.mesh.position, 1.8)) drivingCar.speed *= -0.4;
+
+                    // 4 Tekerlekten Eğim Hesabı (Zemine Paralel Pitch & Roll)
+                    const pFront = drivingCar.mesh.position.clone().addScaledVector(carFwd, 2.0);
+                    const pBack = drivingCar.mesh.position.clone().addScaledVector(carFwd, -2.0);
+                    const pLeft = drivingCar.mesh.position.clone().addScaledVector(carRight, -1.2);
+                    const pRight = drivingCar.mesh.position.clone().addScaledVector(carRight, 1.2);
+
+                    const hF = getGroundHeight(pFront.x, drivingCar.mesh.position.y + 2, pFront.z);
+                    const hB = getGroundHeight(pBack.x, drivingCar.mesh.position.y + 2, pBack.z);
+                    const hL = getGroundHeight(pLeft.x, drivingCar.mesh.position.y + 2, pLeft.z);
+                    const hR = getGroundHeight(pRight.x, drivingCar.mesh.position.y + 2, pRight.z);
+
+                    const targetPitch = Math.max(-0.55, Math.min(0.55, Math.atan2(hF - hB, 4.0)));
+                    const targetRoll = Math.max(-0.45, Math.min(0.45, Math.atan2(hL - hR, 2.4)));
+                    drivingCar.mesh.rotation.x += (targetPitch - drivingCar.mesh.rotation.x) * 0.2;
+                    drivingCar.mesh.rotation.z += (targetRoll - drivingCar.mesh.rotation.z) * 0.2;
+
+                    playerGroup.position.copy(drivingCar.mesh.position);
+                    document.getElementById("speedHud").innerText = `${Math.round(Math.abs(drivingCar.speed) * 115)} km/s`;
+                    document.getElementById("fuelBar").style.width = drivingCar.fuel + "%";
+                    document.getElementById("fuelText").innerText = Math.ceil(drivingCar.fuel) + "%";
+                    promptEl.style.display = "none";
+                } else {
+                    // --- YÜRÜME, EĞİLME & DERİN SUDA YÜZME ---
+                    playerGroup.visible = !isScoped;
+                    const floorY = getGroundHeight(playerGroup.position.x, playerGroup.position.y, playerGroup.position.z);
+
+                    // Derin Mavi Su Kontrolü (Zemin su seviyesinin altındaysa yüzmeye geçer)
+                    const wasSwimming = isSwimming;
+                    isSwimming = (floorY < WATER_LEVEL - 0.6 && playerGroup.position.y <= WATER_LEVEL + 0.1);
+                    if (isSwimming && !wasSwimming) { playSFX("splash"); if (isCrouching) toggleCrouch(false); }
+                    document.getElementById("waterOverlay").style.display = isSwimming ? "block" : "none";
+
+                    const isSprinting = (keys["ShiftLeft"] || keys["ShiftRight"]) && !isScoped && !isCrouching;
+                    const speed = isScoped ? 0.12 : (isCrouching ? 0.15 : (isSwimming ? 0.22 : (isSprinting ? 0.44 : 0.29)));
+                    let isMoving = false;
+
+                    if (keys[keybinds.forward]) { playerGroup.position.addScaledVector(forward, speed); isMoving = true; }
+                    if (keys[keybinds.backward]) { playerGroup.position.addScaledVector(forward, -speed); isMoving = true; }
+                    if (keys[keybinds.left]) { playerGroup.position.addScaledVector(right, -speed); isMoving = true; }
+                    if (keys[keybinds.right]) { playerGroup.position.addScaledVector(right, speed); isMoving = true; }
+
+                    resolveWallCollision(playerGroup.position, 0.65);
+
+                    if (isSwimming) {
+                        // Suda yüzme fiziği ve kulaç animasyonu
+                        const swimTargetY = WATER_LEVEL - 1.1;
+                        playerGroup.position.y += (swimTargetY - playerGroup.position.y) * 0.12 + playerStats.vy;
+                        playerStats.vy *= 0.85;
+                        walkCycle += 0.25;
+                        playerModel.leftArmPivot.rotation.x = Math.sin(walkCycle) * 1.3;
+                        playerModel.rightArmPivot.rotation.x = -Math.sin(walkCycle) * 1.3;
+                    } else {
+                        playerGroup.position.y += playerStats.vy;
+                        if (playerGroup.position.y > floorY) {
+                            playerStats.vy -= 0.016;
+                            playerStats.onGround = false;
+                        } else {
+                            playerGroup.position.y = floorY;
+                            playerStats.vy = 0;
+                            playerStats.onGround = true;
+                        }
+
+                        if (activeEmoteTimer > 0) {
+                            activeEmoteTimer--;
+                            if (now - lastDanceBeat > 220) { lastDanceBeat = now; playSFX("dance_beat"); }
+                            playerModel.leftArmPivot.rotation.z = Math.sin(now * 0.015) * 1.2;
+                            playerModel.rightArmPivot.rotation.z = -Math.sin(now * 0.015) * 1.2;
+                        } else {
+                            playerModel.leftArmPivot.rotation.z = 0;
+                            playerModel.rightArmPivot.rotation.z = 0;
+                            if (isMoving) {
+                                walkCycle += isSprinting ? 0.32 : 0.22;
+                                playerModel.leftLegPivot.rotation.x = Math.sin(walkCycle) * 0.7;
+                                playerModel.rightLegPivot.rotation.x = -Math.sin(walkCycle) * 0.7;
+                            } else {
+                                playerModel.leftLegPivot.rotation.x = 0;
+                                playerModel.rightLegPivot.rotation.x = 0;
+                            }
+                        }
+                    }
+                    playerGroup.rotation.y = yaw;
+
+                    // Etkileşim İpuçları
+                    const nearW = weaponPickups.find(wp => playerGroup.position.distanceTo(wp.mesh.position) < 3.4);
+                    const nearC = chests.find(c => !c.opened && playerGroup.position.distanceTo(c.mesh.position) < 3.5);
+                    const nearCar = cars.find(car => playerGroup.position.distanceTo(car.mesh.position) < 4.5);
+                    const onPurplePad = Math.hypot(playerGroup.position.x - (-10), playerGroup.position.z - (-155)) < 8.5;
+
+                    if (nearW) { promptEl.innerText = `[${formatKeyName(keybinds.interact)}] ${nearW.name} Al`; promptEl.style.display = "block"; }
+                    else if (nearC) { promptEl.innerText = `[${formatKeyName(keybinds.interact)}] Sandığı Aç`; promptEl.style.display = "block"; }
+                    else if (nearCar) { promptEl.innerText = `[${formatKeyName(keybinds.vehicle)}] Arabaya Bin`; promptEl.style.display = "block"; }
+                    else if (onPurplePad && !secretDoorOpen) { promptEl.innerText = `💜 Gizli Kapıyı Açmak İçin [${formatKeyName(keybinds.emote)}] ile Dans Et!`; promptEl.style.display = "block"; }
+                    else promptEl.style.display = "none";
+                }
+
+                // Bölge Etiketi Güncelleme
+                const px = playerGroup.position.x, pz = playerGroup.position.z;
+                if (isSwimming) document.getElementById("locationTag").innerText = "Bölge: Derin Mavi Deniz (Yüzülüyor)";
+                else if (px < -280 && pz < -280) document.getElementById("locationTag").innerText = "Bölge: Spawn Adası";
+                else if (Math.abs(px - 25) < 52 && Math.abs(pz - 15) < 52) document.getElementById("locationTag").innerText = "Bölge: Beyaz Saray (Kahverengi)";
+                else if (Math.abs(px - 175) < 55 && Math.abs(pz - 15) < 65) document.getElementById("locationTag").innerText = "Bölge: Kızıl Orman (Kırmızı)";
+                else if (Math.abs(px - 130) < 100 && Math.abs(pz + 130) < 100) document.getElementById("locationTag").innerText = "Bölge: Kayalık Bölge (Sarı)";
+                else if (Math.abs(px + 140) < 100 && Math.abs(pz - 140) < 100) document.getElementById("locationTag").innerText = "Bölge: Turuncu Dağ & Mağara";
+                else if (Math.abs(px + 10) < 30 && Math.abs(pz + 165) < 30) document.getElementById("locationTag").innerText = "Bölge: Mor Gizli Tapınak";
+                else document.getElementById("locationTag").innerText = "Bölge: Yeşil Çimen Ovası";
+
+                // Eşya Toplama
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const it = items[i];
+                    it.mesh.rotation.y += 0.04;
+                    if (playerGroup.position.distanceTo(it.mesh.position) < 2.8) {
+                        if (it.type === "medkit") playerStats.hp = Math.min(100, playerStats.hp + 35);
+                        if (it.type === "shield") playerStats.shield = Math.min(100, playerStats.shield + 50);
+                        if (it.type === "wood") playerStats.wood += 40;
+                        if (it.type === "fuel") playerStats.jerryCans++;
+                        scene.remove(it.mesh); items.splice(i, 1);
+                    }
+                }
+
+                // Sandık Açılış Animasyonu
+                chests.forEach(c => {
+                    if (c.opened && c.openProgress < 1) {
+                        c.openProgress = Math.min(1, c.openProgress + 0.08);
+                        c.lidPivot.rotation.x = -c.openProgress * 1.7;
+                    }
+                });
+
+                // Fırtına
+                if (stormRadius > 35) stormRadius -= (gameMode === "blitz" ? 0.11 : 0.04);
+                stormMesh.scale.set(stormRadius, 1, stormRadius);
+                if (Math.hypot(px, pz) > stormRadius) playerStats.hp -= 0.1;
+
+                // Partiküller
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const pt = particles[i];
+                    pt.mesh.position.add(pt.vel); pt.vel.y -= 0.015; pt.life--;
+                    if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+                }
+
+                // Mermiler
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.mesh.position.addScaledVector(b.dir, b.speed);
+                    b.life--;
+                    let hit = false;
+
+                    for (const w of wallColliders) {
+                        if (b.mesh.position.y >= w.minY && b.mesh.position.y <= w.maxY &&
+                            Math.abs(b.mesh.position.x - w.x) < w.w / 2 && Math.abs(b.mesh.position.z - w.z) < w.d / 2) {
+                            spawnImpactParticles(b.mesh.position, 0x94a3b8); hit = true; break;
+                        }
+                    }
+                    if (!hit) {
+                        for (let j = enemies.length - 1; j >= 0; j--) {
+                            const en = enemies[j];
+                            if (b.shooterId === en.id) continue;
+                            const ep = en.model.group.position;
+                            if (Math.hypot(b.mesh.position.x - ep.x, b.mesh.position.z - ep.z) < 1.15 &&
+                                b.mesh.position.y >= ep.y && b.mesh.position.y <= ep.y + 2.7) {
+                                en.hp -= b.damage;
+                                spawnImpactParticles(b.mesh.position, 0xef4444);
+                                if (b.owner === "player") triggerHitEffect(ep.clone().add(new THREE.Vector3(0, 3, 0)), b.damage);
+                                if (en.hp <= 0) {
+                                    spawnItem("shield", ep.x, ep.y, ep.z);
+                                    scene.remove(en.model.group); enemies.splice(j, 1);
+                                    if (b.owner === "player") { playerStats.kills++; totalCoins += 25; saveProgress(); }
+                                }
+                                hit = true; break;
+                            }
+                        }
+                    }
+                    if (!hit && b.owner === "enemy") {
+                        const ht = drivingCar ? drivingCar.mesh.position : playerGroup.position;
+                        const maxH = isCrouching ? 1.8 : 2.7;
+                        if (Math.hypot(b.mesh.position.x - ht.x, b.mesh.position.z - ht.z) < 1.1 &&
+                            b.mesh.position.y >= ht.y && b.mesh.position.y <= ht.y + maxH) {
+                            takeDamage(b.damage); hit = true;
+                        }
+                    }
+                    if (hit || b.life <= 0) { scene.remove(b.mesh); bullets.splice(i, 1); }
+                }
+
+                // Bot Yapay Zekası
+                for (let idx = enemies.length - 1; idx >= 0; idx--) {
+                    const en = enemies[idx];
+                    const ep = en.model.group.position;
+                    const distToP = ep.distanceTo(playerGroup.position);
+
+                    if (distToP < 85) {
+                        en.model.group.lookAt(playerGroup.position.x, ep.y, playerGroup.position.z);
+                        const dir = new THREE.Vector3().subVectors(playerGroup.position, ep).normalize();
+                        if (distToP > 18) ep.addScaledVector(dir, en.type.speed);
+                        resolveWallCollision(ep, 0.7);
+
+                        en.cooldown--;
+                        if (en.cooldown <= 0 && distToP < 65) {
+                            en.cooldown = en.type.cooldown + Math.random() * 35;
+                            const muzzle = ep.clone().add(new THREE.Vector3(0, 1.5, 0));
+                            const b = new THREE.Mesh(new THREE.SphereGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                            b.position.copy(muzzle);
+                            const sDir = new THREE.Vector3().subVectors(playerGroup.position.clone().add(new THREE.Vector3(0, 1.3, 0)), muzzle).normalize();
+                            scene.add(b);
+                            bullets.push({ mesh: b, dir: sDir, speed: 1.4, damage: en.type.damage, owner: "enemy", shooterId: en.id, life: 90 });
+                        }
+                    }
+                    const efy = Math.max(WATER_LEVEL - 1.0, getGroundHeight(ep.x, ep.y, ep.z));
+                    ep.y = efy;
+                }
+
+                // Kamera Konumu (Eğilme Yüksekliği Dahil)
+                const crouchOffset = isCrouching ? -0.65 : 0;
+                if (drivingCar) {
+                    camera.position.set(
+                        drivingCar.mesh.position.x + Math.sin(yaw) * 9,
+                        drivingCar.mesh.position.y + 3.8 + pitch * 3.5,
+                        drivingCar.mesh.position.z + Math.cos(yaw) * 9
+                    );
+                    camera.lookAt(drivingCar.mesh.position.x, drivingCar.mesh.position.y + 1.5, drivingCar.mesh.position.z);
+                } else if (isScoped) {
+                    camera.position.set(playerGroup.position.x, playerGroup.position.y + 2.2 + crouchOffset, playerGroup.position.z);
+                    camera.lookAt(playerGroup.position.x - Math.sin(yaw) * 60, playerGroup.position.y + 2.2 + crouchOffset - pitch * 32, playerGroup.position.z - Math.cos(yaw) * 60);
+                } else if (isFirstPerson) {
+                    const eye = new THREE.Vector3(playerGroup.position.x - Math.sin(yaw) * 0.25, playerGroup.position.y + 2.3 + crouchOffset, playerGroup.position.z - Math.cos(yaw) * 0.25);
+                    camera.position.copy(eye);
+                    camera.lookAt(eye.x - Math.sin(yaw) * 40, eye.y - pitch * 22, eye.z - Math.cos(yaw) * 40);
+                } else {
+                    const rightVec = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+                    camera.position.set(
+                        playerGroup.position.x + Math.sin(yaw) * 6.2 - rightVec.x * 1.25,
+                        playerGroup.position.y + 2.75 + crouchOffset + pitch * 3.5,
+                        playerGroup.position.z + Math.cos(yaw) * 6.2 - rightVec.z * 1.25
+                    );
+                    camera.lookAt(
+                        playerGroup.position.x - rightVec.x * 1.25,
+                        playerGroup.position.y + 1.85 + crouchOffset - pitch * 1.8,
+                        playerGroup.position.z - rightVec.z * 1.25
+                    );
+                }
+
+                // HUD Güncelleme
+                document.getElementById("shieldBar").style.width = Math.max(0, playerStats.shield) + "%";
+                document.getElementById("shieldText").innerText = `${Math.ceil(playerStats.shield)} / 100`;
+                document.getElementById("hpBar").style.width = Math.max(0, playerStats.hp) + "%";
+                document.getElementById("hpText").innerText = `${Math.ceil(playerStats.hp)} / 100`;
+                document.getElementById("woodVal").innerText = playerStats.wood;
+                document.getElementById("jerryCanVal").innerText = playerStats.jerryCans;
+                document.getElementById("enemyCount").innerText = enemies.length + 1;
+                document.getElementById("killCount").innerText = playerStats.kills;
+                drawMinimap();
+
+                if (playerStats.hp <= 0) triggerEnd("ELENDİN!", `Sıralama: #${enemies.length + 1} • Leş: ${playerStats.kills}`, false);
+                else if (enemies.length === 0) triggerEnd("VICTORY ROYALE! 🏆", `Maçı Kazandın! +150 V-Coin • Leş: ${playerStats.kills}`, true);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        renderCosmeticGrid();
+        animate(performance.now());
+    </script>
+</body>
+</html>
